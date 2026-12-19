@@ -1,117 +1,352 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mountCurrentExportButton } from './current-export-button.ts';
 
-/* 页内入口的契约（ADR 2026-11-24 / spec inline-entry-floating-button）：
+/* 页内入口的契约（ADR 2026-12-19-inline-entry-toolbar-mount）：
  *
- * 按钮是一等浮层，直接挂在 body 下，不再寻找宿主头部的插入点。
- * 因此这里断言的全是与宿主 DOM 结构无关的不变量：
- * 位置、幂等、样式注入、点击语义，以及「不注册观察器」。
+ * 按钮优先挂在会话页右上角分享按钮的左侧（toolbar 模式），找不到锚点按
+ * 标题栏按钮带 → 固定浮层降级；非会话页不显示。页面结构变化时由观察器自动重挂。
  *
- * 不要再写依赖 ChatGPT 头部结构（obstacle / slot-content / aria-label）的用例 ——
- * 那类锚点在 2026-11 已整体消失，围绕它们写的测试只会随页面改版腐烂。 */
+ * 这里的宿主 DOM 只还原锚点依赖的最小结构（data 属性 + .ms-auto），
+ * 不要锁死无关的 Tailwind 类名或 aria-label。 */
 
 const BUTTON_ID = 'cgpt-export-current-button';
 const BUTTON_STYLE_ID = 'cgpt-export-current-button-style';
 
+const stops: Array<() => void> = [];
+
 function button(): HTMLButtonElement | null {
   return document.getElementById(BUTTON_ID) as HTMLButtonElement | null;
+}
+
+function mount(onExport: () => void = () => {}): () => void {
+  const stop = mountCurrentExportButton(onExport);
+  stops.push(stop);
+  return stop;
+}
+
+function makeVisible(element: Element, size = 36): void {
+  vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
+    width: size,
+    height: size,
+    x: 0,
+    y: 0,
+    top: 0,
+    left: 0,
+    right: size,
+    bottom: size,
+    toJSON: () => ({}),
+  } as DOMRect);
+}
+
+function makeInvisible(element: Element): void {
+  vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
+    width: 0,
+    height: 0,
+    x: 0,
+    y: 0,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    toJSON: () => ({}),
+  } as DOMRect);
+}
+
+function flush(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
+interface AnchorFixture {
+  header: HTMLElement;
+  titlebar: HTMLElement;
+  toolbar: HTMLElement;
+  share: HTMLButtonElement;
+  shareGroup: HTMLElement;
+}
+
+/* 还原 2026-12-19 真机结构的最小骨架：
+ * header > [data-app-shell-main-titlebar] > (标题区, .ms-auto 按钮带 > 分享按钮组) */
+function appendShareAnchor(options: { visible?: boolean } = {}): AnchorFixture {
+  const header = document.createElement('header');
+
+  header.setAttribute('data-app-shell-titlebar', '');
+  header.innerHTML = `
+    <div data-app-shell-main-titlebar>
+      <div data-app-shell-page-header><h1>会话标题</h1></div>
+      <div class="ms-auto flex items-center gap-toolbar-action shrink-0">
+        <div class="pointer-events-auto"><button type="button">免费优惠</button></div>
+        <div class="pointer-events-auto">
+          <div class="flex min-w-0 items-center gap-toolbar-action">
+            <button type="button" data-chat-share-button>分享</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(header);
+
+  const share = header.querySelector('[data-chat-share-button]') as HTMLButtonElement;
+  const titlebar = header.querySelector('[data-app-shell-main-titlebar]') as HTMLElement;
+  const toolbar = header.querySelector('.ms-auto') as HTMLElement;
+
+  if (options.visible !== false) {
+    makeVisible(share);
+    makeVisible(toolbar, 149);
+  }
+
+  return {
+    header,
+    titlebar,
+    toolbar,
+    share,
+    shareGroup: share.parentElement as HTMLElement,
+  };
+}
+
+function appendTitlebarOnly(options: { visible?: boolean } = {}): { toolbar: HTMLElement } {
+  const titlebar = document.createElement('div');
+
+  titlebar.setAttribute('data-app-shell-main-titlebar', '');
+  titlebar.innerHTML = '<div class="ms-auto flex items-center gap-toolbar-action shrink-0"></div>';
+  document.body.appendChild(titlebar);
+
+  const toolbar = titlebar.querySelector('.ms-auto') as HTMLElement;
+
+  if (options.visible !== false) {
+    makeVisible(toolbar, 149);
+  }
+
+  return { toolbar };
 }
 
 describe('mountCurrentExportButton', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
     document.getElementById(BUTTON_STYLE_ID)?.remove();
+    history.replaceState(null, '', '/');
+    // 观察器触发的收敛走 rAF；测试里让它同步执行，便于断言
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      callback(0);
+
+      return 1;
+    });
   });
 
   afterEach(() => {
+    while (stops.length > 0) {
+      stops.pop()?.();
+    }
+
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     document.body.innerHTML = '';
+    document.getElementById(BUTTON_STYLE_ID)?.remove();
+    history.replaceState(null, '', '/');
   });
 
-  it('把按钮直接挂到 body 下', () => {
-    mountCurrentExportButton(() => {});
+  it('会话页把按钮插到可见分享按钮左侧（toolbar 模式）', () => {
+    history.replaceState(null, '', '/c/abc123');
+
+    const { share, shareGroup } = appendShareAnchor();
+
+    mount();
 
     expect(button()).not.toBeNull();
-    expect(button()?.id).toBe(BUTTON_ID);
-    expect(button()?.parentElement).toBe(document.body);
-  });
-
-  it('按钮带可访问名称与可见文案', () => {
-    mountCurrentExportButton(() => {});
-
-    expect(button()?.getAttribute('aria-label')).toBeTruthy();
-    expect(button()?.textContent?.trim()).not.toBe('');
-  });
-
-  it('重复挂载不创建第二个按钮', () => {
-    mountCurrentExportButton(() => {});
-    mountCurrentExportButton(() => {});
-    mountCurrentExportButton(() => {});
-
+    expect(button()?.parentElement).toBe(shareGroup);
+    expect(button()?.nextElementSibling).toBe(share);
+    expect(button()?.dataset.cgptMount).toBe('toolbar');
     expect(document.querySelectorAll(`#${BUTTON_ID}`)).toHaveLength(1);
   });
 
-  it('注入唯一的自包含样式，并把按钮定位到右下角', () => {
-    mountCurrentExportButton(() => {});
-    mountCurrentExportButton(() => {});
+  it('按钮带可访问名称、title 提示，且包含文字标签供浮层模式使用', () => {
+    history.replaceState(null, '', '/c/abc123');
+    appendShareAnchor();
+    mount();
 
-    const styles = document.querySelectorAll(`#${BUTTON_STYLE_ID}`);
+    const label = button()?.getAttribute('aria-label');
 
-    expect(styles).toHaveLength(1);
-    expect(styles[0].parentElement).toBe(document.head);
-
-    const css = styles[0].textContent ?? '';
-
-    expect(css).toContain('position: fixed');
-    // 只校验「用 px 钉在右下角」，不重复断言具体数值，避免与源码常量成为两处真相
-    expect(css).toMatch(/right:\s*\d+px/);
-    expect(css).toMatch(/bottom:\s*\d+px/);
+    expect(label).toBeTruthy();
+    expect(button()?.title).toBe(label);
+    expect(button()?.querySelector('[data-cgpt-export-label]')?.textContent?.trim()).not.toBe('');
+    expect(button()?.querySelector('svg')).not.toBeNull();
   });
 
-  it('样式节点被宿主清掉后，重新挂载会补注入', () => {
-    mountCurrentExportButton(() => {});
+  it('重复挂载幂等：只有一个按钮、一份样式、一个观察器', () => {
+    history.replaceState(null, '', '/c/abc123');
+    appendShareAnchor();
 
-    document.getElementById(BUTTON_STYLE_ID)?.remove();
-
-    mountCurrentExportButton(() => {});
-
-    expect(document.querySelectorAll(`#${BUTTON_STYLE_ID}`)).toHaveLength(1);
-    expect(document.querySelectorAll(`#${BUTTON_ID}`)).toHaveLength(1);
-  });
-
-  it('不注册 MutationObserver（位置固定后无需收敛）', () => {
-    const observed: MutationObserver[] = [];
+    const created: MutationObserver[] = [];
 
     class RecordingObserver extends MutationObserver {
       constructor(callback: MutationCallback) {
         super(callback);
-        observed.push(this);
+        created.push(this);
       }
     }
 
     vi.stubGlobal('MutationObserver', RecordingObserver);
 
-    mountCurrentExportButton(() => {});
+    mount();
+    mount();
+    mount();
 
-    expect(observed).toHaveLength(0);
+    expect(created).toHaveLength(1);
+    expect(document.querySelectorAll(`#${BUTTON_ID}`)).toHaveLength(1);
+    expect(document.querySelectorAll(`#${BUTTON_STYLE_ID}`)).toHaveLength(1);
+    expect(button()?.dataset.cgptMount).toBe('toolbar');
   });
 
-  it('宿主 DOM 变化后按钮仍在 body 下、父节点不变', () => {
-    mountCurrentExportButton(() => {});
+  it('过滤 0×0 的隐藏标题栏副本，只挂到可见锚点', () => {
+    history.replaceState(null, '', '/c/abc123');
 
-    const element = button();
+    // 先放一个隐藏副本（旧页面残留），DOM 顺序在可见锚点之前
+    const hiddenHeader = document.createElement('header');
 
-    // 模拟页面重建内容区：按钮不参与，也不应被搬走
-    document.body.appendChild(document.createElement('header'));
-    document.body.appendChild(document.createElement('main'));
+    hiddenHeader.innerHTML = `
+      <div data-app-shell-main-titlebar>
+        <div class="ms-auto"><button type="button" data-chat-share-button>隐藏分享</button></div>
+      </div>
+    `;
+    document.body.appendChild(hiddenHeader);
+    makeInvisible(hiddenHeader.querySelector('[data-chat-share-button]') as HTMLElement);
 
-    expect(element?.parentElement).toBe(document.body);
+    const { share, shareGroup } = appendShareAnchor();
+
+    mount();
+
+    expect(button()?.parentElement).toBe(shareGroup);
+    expect(button()?.nextElementSibling).toBe(share);
+    expect(hiddenHeader.contains(button())).toBe(false);
   });
 
-  it('点击按钮触发导出回调', () => {
+  it('会话页没有分享按钮时降级到可见标题栏按钮带末尾', () => {
+    history.replaceState(null, '', '/c/abc123');
+
+    // 隐藏副本的按钮带也不能选
+    const hidden = appendTitlebarOnly({ visible: false });
+
+    makeInvisible(hidden.toolbar);
+    const { toolbar } = appendTitlebarOnly();
+
+    mount();
+
+    expect(button()?.parentElement).toBe(toolbar);
+    expect(button()?.nextElementSibling).toBeNull();
+    expect(button()?.dataset.cgptMount).toBe('toolbar');
+    expect(hidden.toolbar.contains(button())).toBe(false);
+  });
+
+  it('会话页没有任何锚点时降级为右下角固定浮层', () => {
+    history.replaceState(null, '', '/c/abc123');
+
+    mount();
+
+    expect(button()?.parentElement).toBe(document.body);
+    expect(button()?.dataset.cgptMount).toBe('floating');
+
+    const css = document.getElementById(BUTTON_STYLE_ID)?.textContent ?? '';
+
+    expect(css).toContain('[data-cgpt-mount="toolbar"]');
+    expect(css).toContain('[data-cgpt-mount="floating"]');
+    expect(css).toContain('position: fixed');
+    expect(css).toMatch(/right:\s*\d+px/);
+    expect(css).toMatch(/bottom:\s*\d+px/);
+  });
+
+  it('非会话页不显示按钮（即使标题栏按钮带可见）', () => {
+    history.replaceState(null, '', '/');
+    appendTitlebarOnly();
+
+    mount();
+
+    expect(button()).toBeNull();
+  });
+
+  it('非会话页切到会话页后自动挂载', async () => {
+    appendTitlebarOnly();
+    mount();
+
+    expect(button()).toBeNull();
+
+    history.replaceState(null, '', '/c/abc123');
+    const { share, shareGroup } = appendShareAnchor();
+    await flush();
+
+    expect(button()?.parentElement).toBe(shareGroup);
+    expect(button()?.nextElementSibling).toBe(share);
+    expect(button()?.dataset.cgptMount).toBe('toolbar');
+  });
+
+  it('锚点随宿主重建后自动迁移，且复用同一个按钮', async () => {
+    history.replaceState(null, '', '/c/abc123');
+
+    const oldFixture = appendShareAnchor();
+    const stop = mount();
+
+    // 先挂载一次，确保按钮已存在
+    expect(button()?.parentElement).toBe(oldFixture.shareGroup);
+    expect(stop).toBeTypeOf('function');
+
+    oldFixture.header.remove();
+    const newFixture = appendShareAnchor();
+    await flush();
+
+    expect(button()).not.toBeNull();
+    expect(button()?.parentElement).toBe(newFixture.shareGroup);
+    expect(button()?.nextElementSibling).toBe(newFixture.share);
+    expect(document.querySelectorAll(`#${BUTTON_ID}`)).toHaveLength(1);
+  });
+
+  it('切回非会话页后自动移除按钮', async () => {
+    history.replaceState(null, '', '/c/abc123');
+    appendShareAnchor();
+    mount();
+
+    expect(button()).not.toBeNull();
+
+    history.replaceState(null, '', '/');
+    document.body.innerHTML = '';
+    await flush();
+
+    expect(button()).toBeNull();
+  });
+
+  it('样式节点被宿主清掉后会补注入', () => {
+    history.replaceState(null, '', '/c/abc123');
+    appendShareAnchor();
+    mount();
+
+    document.getElementById(BUTTON_STYLE_ID)?.remove();
+    expect(document.querySelectorAll(`#${BUTTON_STYLE_ID}`)).toHaveLength(0);
+
+    mount();
+
+    expect(document.querySelectorAll(`#${BUTTON_STYLE_ID}`)).toHaveLength(1);
+    expect(document.querySelectorAll(`#${BUTTON_ID}`)).toHaveLength(1);
+  });
+
+  it('requestAnimationFrame 缺失时用 setTimeout 兜底重挂', async () => {
+    vi.stubGlobal('requestAnimationFrame', undefined);
+    appendTitlebarOnly();
+    mount();
+    expect(button()).toBeNull();
+
+    history.replaceState(null, '', '/c/abc123');
+    appendShareAnchor();
+    await new Promise((resolve) => {
+      setTimeout(resolve, 10);
+    });
+
+    expect(button()?.dataset.cgptMount).toBe('toolbar');
+  });
+
+  it('点击按钮触发导出回调，非可信点击被忽略', () => {
+    history.replaceState(null, '', '/c/abc123');
+    appendShareAnchor();
+
     const onExport = vi.fn();
-
     // jsdom 的 Event.isTrusted 是实例上不可配置的属性（恒为 false），
     // 无法用真实事件模拟，改为捕获注册的 click 监听器后以可信事件直接调用。
     const captured: Array<(event: Event) => void> = [];
@@ -124,25 +359,32 @@ describe('mountCurrentExportButton', () => {
       },
     );
 
-    mountCurrentExportButton(onExport);
+    mount(onExport);
 
+    // 重复挂载不会重复注册监听器
+    mount(onExport);
     expect(captured).toHaveLength(1);
 
-    captured[0]({ isTrusted: true } as Event);
+    button()?.click();
+    expect(onExport).not.toHaveBeenCalled();
 
+    captured[0]({ isTrusted: true } as Event);
     expect(onExport).toHaveBeenCalledOnce();
 
-    // 点击不应引发任何重排：按钮仍在 body 下，且没有产生第二个按钮
-    expect(button()?.parentElement).toBe(document.body);
+    expect(button()?.parentElement).not.toBe(document.body);
     expect(document.querySelectorAll(`#${BUTTON_ID}`)).toHaveLength(1);
   });
 
-  it('非用户触发的点击被忽略（isTrusted 为 false）', () => {
+  it('清理后观察器停止工作，且可信点击不再触发回调', async () => {
     const onExport = vi.fn();
+    const stop = mount(onExport);
 
-    mountCurrentExportButton(onExport);
-    button()?.click();
+    stop();
 
-    expect(onExport).not.toHaveBeenCalled();
+    history.replaceState(null, '', '/c/abc123');
+    appendShareAnchor();
+    await flush();
+
+    expect(button()).toBeNull();
   });
 });

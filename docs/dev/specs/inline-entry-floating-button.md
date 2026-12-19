@@ -1,6 +1,8 @@
 # 技术方案：页内导出入口改为固定浮层
 
-- 状态：待实现
+> 注：本方案已被 `docs/dev/specs/inline-entry-toolbar-mount.md` 取代（2026-12-19）。
+
+- 状态：已被取代
 - 关联 ADR：`docs/adr/2026-11-24-inline-entry-floating-button.md`
 - 关联 issue： [#31](https://github.com/devcxl/chatgpt-markdown-exporter/issues/31)
 - 涉及模块：`src/entrypoints/chatgpt.content/current-export-button.ts`、`src/entrypoints/chatgpt.content/index.ts`

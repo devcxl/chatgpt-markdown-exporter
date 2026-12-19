@@ -1,7 +1,7 @@
 # ADR：页内导出入口改为固定浮层
 
 - 日期：2026-11-24
-- 状态：已接受
+- 状态：已被取代（见 `docs/adr/2026-12-19-inline-entry-toolbar-mount.md`）
 - 关联 issue： [#31](https://github.com/devcxl/chatgpt-markdown-exporter/issues/31)、[#28](https://github.com/devcxl/chatgpt-markdown-exporter/issues/28)
 - 关联方案：`docs/dev/specs/inline-entry-floating-button.md`
 
