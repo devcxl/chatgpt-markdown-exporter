@@ -9,6 +9,19 @@ globalThis.defineBackground = (fn: unknown) => fn;
 globalThis.defineContentScript = (options: unknown) => options;
 globalThis.browser = fakeBrowser;
 
+/* fake-browser 2.x 的 runtime.sendMessage 只按 Chrome 回调语义等待返回 true 的监听器，
+ * 而项目监听器返回 Promise；这里按 v1 语义恢复“等待监听器 Promise 取第一个结果”，
+ * 让测试继续覆盖真实的消息处理逻辑。 */
+fakeBrowser.runtime.sendMessage = (async (message: unknown) => {
+  if (!fakeBrowser.runtime.onMessage.hasListeners()) {
+    throw new Error('No listeners available');
+  }
+
+  const results = await fakeBrowser.runtime.onMessage.trigger(message, {}, () => {});
+
+  return results.find(result => result !== undefined);
+}) as never;
+
 /* i18n 统一后，界面文案通过 browser.i18n.getMessage 读取，
  * 而 fake-browser 的 i18n 实现是「直接抛错」的桩。
  * 这里按真实浏览器语义实现：读取构建产物 _locales 里的 messages.json，

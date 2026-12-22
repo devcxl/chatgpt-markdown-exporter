@@ -64,7 +64,7 @@ async function loadContentScript(): Promise<ContentHandler> {
 
   return async (message: unknown) => {
     // fake-browser 的 trigger 把每个监听器的返回值收集成数组
-    const results = await fakeBrowser.runtime.onMessage.trigger(message, { id: 'test' });
+    const results = await fakeBrowser.runtime.onMessage.trigger(message, { id: 'test' }, () => {});
     return results[0];
   };
 }
