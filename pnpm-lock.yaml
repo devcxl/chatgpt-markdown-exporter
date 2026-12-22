@@ -25,8 +25,8 @@ importers:
         specifier: 3.2.4
         version: 3.2.4(vitest@3.2.4(@types/node@20.19.39)(jiti@2.7.0)(jsdom@30.0.1))
       '@webext-core/fake-browser':
-        specifier: 1.5.2
-        version: 1.5.2
+        specifier: 2.0.1
+        version: 2.0.1
       '@wxt-dev/i18n':
         specifier: ^0.2.9
         version: 0.2.9(wxt@0.21.5(esbuild@0.27.7)(eslint@10.17.0(jiti@2.7.0))(rollup@4.60.2)(typescript@6.0.3)(vite@6.4.3(@types/node@20.19.39)(jiti@2.7.0)))
@@ -752,9 +752,6 @@ packages:
   '@types/node@20.19.39':
     resolution: {integrity: sha512-orrrD74MBUyK8jOAD/r0+lfa1I2MO6I+vAkmAWzMYbCcgrN4lCrmK52gRFQq/JRxfYPfonkr4b0jcY7Olqdqbw==}
 
-  '@types/webextension-polyfill@0.12.5':
-    resolution: {integrity: sha512-uKSAv6LgcVdINmxXMKBuVIcg/2m5JZugoZO8x20g7j2bXJkPIl/lVGQcDlbV+aXAiTyXT2RA5U5mI4IGCDMQeg==}
-
   '@typescript-eslint/eslint-plugin@8.76.0':
     resolution: {integrity: sha512-zZlTnZBaPtAuFcbFsFjUU5DcAj47rn4YH6I1gmIt9KqWYwsSjVDM6Sw/HlahpynfX/a2tTu3ybRCqUeuLMWS2g==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
@@ -859,11 +856,8 @@ packages:
   '@vitest/utils@3.2.4':
     resolution: {integrity: sha512-fB2V0JFrQSMsCo9HiSq3Ezpdv4iYaXRG1Sx8edX3MwxfyNn83mKiGzOcH+Fkxt4MHxr3y42fQi1oeAInqgX2QA==}
 
-  '@webext-core/fake-browser@1.5.2':
-    resolution: {integrity: sha512-nkDQwOJ23X5Q7cEtN6LRuBtVFf1KVOFi5GoQAro0lzqdh59F5E+K350j1isbnqYbzsXRh1NJtboudIcHfZtvOQ==}
-
-  '@webext-core/fake-browser@2.0.2':
-    resolution: {integrity: sha512-SKqYbSWtO1AqgMvetawcXXBq/n0h9UeXAqFz7YPbdLjnqEs9CYVy8+FYm0tyq8IpMW2MHVJbh0YPJqvgO29FHQ==}
+  '@webext-core/fake-browser@2.0.1':
+    resolution: {integrity: sha512-4x5z1z8F0KU8ShF4ForXJ8qnA8oZTy7HYjI91Mbpdzp3H3hU9HR6TNPUxfWtSpFz2FwgEircuJKQg0qFIn6RLg==}
 
   '@webext-core/isolated-element@3.0.1':
     resolution: {integrity: sha512-5vn21jqgq3lRk8KkJ5by2hWzF08sV3OijwI0w4gOsad4l+uOys3FfJghwQkJv8QNtvnCAMk/ps+KKNtl8bcD1g==}
@@ -2452,8 +2446,6 @@ snapshots:
     dependencies:
       undici-types: 6.21.0
 
-  '@types/webextension-polyfill@0.12.5': {}
-
   '@typescript-eslint/eslint-plugin@8.76.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)':
     dependencies:
       '@eslint-community/regexpp': 4.12.4
@@ -2614,12 +2606,7 @@ snapshots:
       loupe: 3.2.1
       tinyrainbow: 2.0.0
 
-  '@webext-core/fake-browser@1.5.2':
-    dependencies:
-      '@types/webextension-polyfill': 0.12.5
-      lodash.merge: 4.6.2
-
-  '@webext-core/fake-browser@2.0.2':
+  '@webext-core/fake-browser@2.0.1':
     dependencies:
       '@wxt-dev/browser': 0.3.10
       lodash.merge: 4.6.2
@@ -3745,7 +3732,7 @@ snapshots:
       '@aklinker1/rollup-plugin-visualizer': 5.12.0(rollup@4.60.2)
       '@aklinker1/zero-zip': 1.0.1
       '@topcli/prompts': 4.0.0
-      '@webext-core/fake-browser': 2.0.2
+      '@webext-core/fake-browser': 2.0.1
       '@webext-core/isolated-element': 3.0.1
       '@webext-core/match-patterns': 2.0.1
       '@wxt-dev/browser': 0.3.10
