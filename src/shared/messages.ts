@@ -51,14 +51,14 @@ export type ContentScriptReadyMessage = {
   type: 'CONTENT_SCRIPT_READY';
 };
 
-export type RuntimeMessage =
-  | PingExporterPanelMessage
-  | ContentScriptReadyMessage
-  | DownloadMarkdownMessage
-  | DownloadZipMessage
-  | RequestConversationListMessage
-  | RequestProjectListMessage
-  | RequestExportConversationsMessage;
+export type RuntimeMessage
+  = | PingExporterPanelMessage
+    | ContentScriptReadyMessage
+    | DownloadMarkdownMessage
+    | DownloadZipMessage
+    | RequestConversationListMessage
+    | RequestProjectListMessage
+    | RequestExportConversationsMessage;
 
 export type RuntimeResponse = {
   ok: boolean;
