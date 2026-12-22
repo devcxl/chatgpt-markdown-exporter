@@ -105,8 +105,8 @@ export interface ConversationNodeMessage {
   metadata?: MessageMeta;
 }
 
-export type ConversationContent =
-  | {
+export type ConversationContent
+  = | {
     content_type: 'text';
     parts: string[];
   }
@@ -152,8 +152,8 @@ export type ConversationContent =
     [key: string]: unknown;
   };
 
-export type MultimodalPart =
-  | {
+export type MultimodalPart
+  = | {
     content_type: 'image_asset_pointer';
     asset_pointer: string;
   }
