@@ -9,6 +9,7 @@
 | `pnpm build` | 构建 Chrome：解包目录 + `.zip` → `dist/` |
 | `pnpm build:firefox` | 构建 Firefox：解包目录 + `.zip` + sources `.zip` |
 | `pnpm build:all` | 构建 Chrome + Firefox |
+| `pnpm verify:artifact` | 校验产物 `_locales` 与 manifest `__MSG_` 占位符（release 流程强制） |
 | `pnpm typecheck` | `tsc --noEmit` (strict, noUnusedLocals, noUnusedParameters) |
 | `pnpm lint` | ESLint flat config: 2-space, single quotes, semicolons |
 | `pnpm lint:fix` | Auto-fix lint |

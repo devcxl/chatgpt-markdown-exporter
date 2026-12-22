@@ -13,6 +13,7 @@
     "build": "wxt zip",
     "build:firefox": "wxt zip -b firefox",
     "build:all": "pnpm build && pnpm build:firefox",
+    "verify:artifact": "node scripts/verify-artifact-i18n.mjs",
     "postinstall": "wxt prepare",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
