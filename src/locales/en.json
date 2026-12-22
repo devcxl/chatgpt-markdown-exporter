@@ -46,7 +46,8 @@
     "projectLabel": "Project",
     "allConversations": "All conversations",
     "exportProjectCount": "Export entire project ({count} conversations)",
-    "exportProject": "Export entire project"
+    "exportProject": "Export entire project",
+    "projectsUnavailable": "Failed to load projects."
   },
   "panel": {
     "title": "ChatGPT Exporter",

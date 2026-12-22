@@ -70,7 +70,15 @@ function exportLabel(): string {
 function setMessageHandler(
   handler: (message: { type: string; offset?: number; limit?: number }) => unknown,
 ): ReturnType<typeof vi.fn> {
-  const spy = vi.fn(handler);
+  // 弹窗初始化会并行加载项目列表；与项目无关的用例默认返回空项目列表，
+  // 否则项目加载失败会占用状态栏，掩盖被测的会话列表状态。
+  const spy = vi.fn((message: { type: string; offset?: number; limit?: number }) => {
+    if (message.type === 'REQUEST_PROJECT_LIST') {
+      return Promise.resolve({ ok: true, projects: [] });
+    }
+
+    return handler(message);
+  });
   fakeBrowser.runtime.sendMessage = spy as never;
   return spy;
 }

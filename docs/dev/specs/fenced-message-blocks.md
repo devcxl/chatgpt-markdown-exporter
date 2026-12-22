@@ -1,6 +1,6 @@
 # 技术方案：围栏消息块导出格式
 
-- 状态：待实现
+- 状态：已实现
 - 关联 PRD/issue： [#10](https://github.com/devcxl/chatgpt-markdown-exporter/issues/10)
 - 关联 ADR：`docs/adr/2026-11-24-fenced-message-format.md`
 - 调研：`research/fence-info-string` 分支的 `docs/research/fence-info-string-unicode.md`

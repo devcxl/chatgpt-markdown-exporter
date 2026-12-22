@@ -1,6 +1,6 @@
 # 技术方案：按项目导出
 
-- 状态：待实现
+- 状态：已实现
 - 关联 issue： [#24](https://github.com/devcxl/chatgpt-markdown-exporter/issues/24)（feature request）、[#29](https://github.com/devcxl/chatgpt-markdown-exporter/issues/29)（产品语义）、[#26](https://github.com/devcxl/chatgpt-markdown-exporter/issues/26)（API 事实）
 - 调研：`research/project-api` 分支的 `docs/research/project-gizmo-api.md`
 - 涉及模块：`src/entrypoints/chatgpt.content/api.ts`、`src/entrypoints/popup/`、`src/entrypoints/background.ts`、`src/shared/{chatgpt-types,messages,files}.ts`、`src/markdown/conversation-to-markdown.ts`

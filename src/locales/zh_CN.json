@@ -46,7 +46,8 @@
     "projectLabel": "项目",
     "allConversations": "全部会话",
     "exportProjectCount": "导出整个项目（{count} 个会话）",
-    "exportProject": "导出整个项目"
+    "exportProject": "导出整个项目",
+    "projectsUnavailable": "项目列表加载失败。"
   },
   "panel": {
     "title": "ChatGPT Exporter",
