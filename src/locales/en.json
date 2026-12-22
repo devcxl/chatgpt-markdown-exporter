@@ -23,7 +23,8 @@
   "options": {
     "frontmatter": "Include YAML frontmatter",
     "timestamps": "Include message timestamps",
-    "timestamp24h": "Use 24-hour format"
+    "timestamp24h": "Use 24-hour format",
+    "fenceMessages": "Render each message as a fenced code block"
   },
   "popup": {
     "title": "ChatGPT Exporter",
@@ -41,7 +42,12 @@
     "exportFailed": "Export failed.",
     "exportFailedWithError": "Export failed: {error}",
     "clickToLoad": "Click \"Load / Refresh\" to load conversations.",
-    "batchExportRange": "Batch Export (last {count})"
+    "batchExportRange": "Batch Export (last {count})",
+    "projectLabel": "Project",
+    "allConversations": "All conversations",
+    "exportProjectCount": "Export entire project ({count} conversations)",
+    "exportProject": "Export entire project",
+    "projectsUnavailable": "Failed to load projects."
   },
   "panel": {
     "title": "ChatGPT Exporter",

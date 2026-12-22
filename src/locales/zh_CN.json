@@ -23,7 +23,8 @@
   "options": {
     "frontmatter": "包含 YAML frontmatter",
     "timestamps": "包含消息时间",
-    "timestamp24h": "使用 24 小时制"
+    "timestamp24h": "使用 24 小时制",
+    "fenceMessages": "每条消息渲染为围栏代码块"
   },
   "popup": {
     "title": "ChatGPT Exporter",
@@ -41,7 +42,12 @@
     "exportFailed": "导出失败。",
     "exportFailedWithError": "导出失败：{error}",
     "clickToLoad": "点击「加载 / 刷新」获取会话列表。",
-    "batchExportRange": "批量导出（最近 {count} 条）"
+    "batchExportRange": "批量导出（最近 {count} 条）",
+    "projectLabel": "项目",
+    "allConversations": "全部会话",
+    "exportProjectCount": "导出整个项目（{count} 个会话）",
+    "exportProject": "导出整个项目",
+    "projectsUnavailable": "项目列表加载失败。"
   },
   "panel": {
     "title": "ChatGPT Exporter",

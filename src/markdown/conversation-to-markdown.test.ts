@@ -17,6 +17,7 @@ const baseOptions: MarkdownOptions = {
   includeFrontmatter: true,
   includeTimestamps: false,
   timestamp24h: true,
+  fenceMessages: false,
 };
 
 const metadata = {
@@ -160,6 +161,48 @@ describe('conversationToMarkdown frontmatter stats', () => {
     const output = conversationToMarkdown(conversation, baseOptions, metadata);
 
     expect(extractFrontmatter(output).message_count).toBe('1');
+  });
+
+  it('keeps message_count unchanged when fenced blocks are enabled', () => {
+    const conversation = createConversation([
+      createMessage('user', { content_type: 'text', parts: ['问题'] }),
+      createMessage('assistant', { content_type: 'text', parts: ['答案'] }),
+    ]);
+
+    const plain = conversationToMarkdown(conversation, baseOptions, metadata);
+    const fenced = conversationToMarkdown(
+      conversation,
+      { ...baseOptions, fenceMessages: true },
+      metadata,
+    );
+
+    expect(extractFrontmatter(fenced).message_count).toBe('2');
+    expect(extractFrontmatter(fenced).message_count)
+      .toBe(extractFrontmatter(plain).message_count);
+    // 正文形态确实换了，否则这条用例会因为两边都没围栏而"通过"
+    expect(extractBody(fenced)).toContain('```text');
+    expect(extractBody(plain)).not.toContain('```text');
+  });
+
+  it('项目导出时 frontmatter 写出 project 与 project_id', () => {
+    const output = conversationToMarkdown(
+      createConversation([createMessage('user', { content_type: 'text', parts: ['hi'] })]),
+      baseOptions,
+      { ...metadata, project: { id: 'g-p-aaa', name: '研究 "A"' } },
+    );
+
+    expect(output).toContain('project: "研究 \\"A\\""');
+    expect(output).toContain('project_id: "g-p-aaa"');
+    // 位置：紧跟 source，位于 model 之前
+    expect(output.indexOf('project:')).toBeGreaterThan(output.indexOf('source:'));
+    expect(output.indexOf('project:')).toBeLessThan(output.indexOf('model:'));
+  });
+
+  it('非项目导出不出现 project 字段', () => {
+    const output = conversationToMarkdown(createFixture(), baseOptions, metadata);
+
+    expect(output).not.toContain('project:');
+    expect(output).not.toContain('project_id:');
   });
 
   it('outputs nothing stat-related and stays byte-identical when includeFrontmatter is false', () => {
