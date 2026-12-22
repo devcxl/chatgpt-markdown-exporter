@@ -1,6 +1,6 @@
 {
   "name": "chatgpt-markdown-exporter",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.32.1",
@@ -13,6 +13,7 @@
     "build": "wxt zip",
     "build:firefox": "wxt zip -b firefox",
     "build:all": "pnpm build && pnpm build:firefox",
+    "verify:artifact": "node scripts/verify-artifact-i18n.mjs",
     "postinstall": "wxt prepare",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -33,7 +34,7 @@
     "eslint": "^9.15.0",
     "jsdom": "^30.0.1",
     "publish-browser-extension": "^6.1.1",
-    "typescript": "^5.5.2",
+    "typescript": "^6.0.3",
     "typescript-eslint": "^8.16.0",
     "vitest": "^3.2.4",
     "wxt": "^0.20.27"

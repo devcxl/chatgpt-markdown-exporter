@@ -194,14 +194,31 @@ describe('background 下载消息', () => {
     expect(download).not.toHaveBeenCalled();
   });
 
-  it('ZIP 文件数超过 100 时拒绝', async () => {
+  it('ZIP 文件数正好 500 时放行', async () => {
     const download = start();
     (await loadBackground()).default();
 
     const response = await browser.runtime.sendMessage({
       type: 'DOWNLOAD_ZIP',
       filename: 'a.zip',
-      files: Array.from({ length: 101 }, (_, index) => ({
+      files: Array.from({ length: 500 }, (_, index) => ({
+        filename: `a-${index}.md`,
+        content: 'x',
+      })),
+    });
+
+    expect(response).toMatchObject({ ok: true });
+    expect(download).toHaveBeenCalled();
+  });
+
+  it('ZIP 文件数超过 500 时拒绝', async () => {
+    const download = start();
+    (await loadBackground()).default();
+
+    const response = await browser.runtime.sendMessage({
+      type: 'DOWNLOAD_ZIP',
+      filename: 'a.zip',
+      files: Array.from({ length: 501 }, (_, index) => ({
         filename: `a-${index}.md`,
         content: 'x',
       })),
@@ -447,6 +464,7 @@ describe('background popup 转发', () => {
       includeFrontmatter: true,
       includeTimestamps: false,
       timestamp24h: true,
+      fenceMessages: true,
     });
 
     expect(response).toEqual({ ok: true });
@@ -456,7 +474,57 @@ describe('background popup 转发', () => {
       includeFrontmatter: true,
       includeTimestamps: false,
       timestamp24h: true,
+      fenceMessages: true,
     });
+  });
+
+  it('把项目列表请求转发给 content script', async () => {
+    const send = vi.fn(async () => ({ ok: true, projects: [{ id: 'g-p-a', name: 'A' }] }));
+    fakeBrowser.tabs.sendMessage = send as never;
+    (await loadBackground()).default();
+
+    const response = await browser.runtime.sendMessage({ type: 'REQUEST_PROJECT_LIST' });
+
+    expect(send).toHaveBeenCalledWith(3, { type: 'REQUEST_PROJECT_LIST' });
+    expect(response).toEqual({ ok: true, projects: [{ id: 'g-p-a', name: 'A' }] });
+  });
+
+  it('转发项目会话列表请求时带上 projectId 与 cursor', async () => {
+    const send = vi.fn(async () => ({ ok: true, conversations: [] }));
+    fakeBrowser.tabs.sendMessage = send as never;
+    (await loadBackground()).default();
+
+    await browser.runtime.sendMessage({
+      type: 'REQUEST_CONVERSATION_LIST',
+      projectId: 'g-p-aaa',
+      cursor: 'c1',
+    });
+
+    expect(send).toHaveBeenCalledWith(3, expect.objectContaining({
+      type: 'REQUEST_CONVERSATION_LIST',
+      projectId: 'g-p-aaa',
+      cursor: 'c1',
+    }));
+  });
+
+  it('转发导出请求时带上项目上下文', async () => {
+    const send = vi.fn(async () => ({ ok: true }));
+    fakeBrowser.tabs.sendMessage = send as never;
+    (await loadBackground()).default();
+
+    await browser.runtime.sendMessage({
+      type: 'REQUEST_EXPORT_CONVERSATIONS',
+      chatIds: ['c1'],
+      includeFrontmatter: true,
+      includeTimestamps: false,
+      timestamp24h: true,
+      fenceMessages: false,
+      project: { id: 'g-p-aaa', name: 'P' },
+    });
+
+    expect(send).toHaveBeenCalledWith(3, expect.objectContaining({
+      project: { id: 'g-p-aaa', name: 'P' },
+    }));
   });
 
   it('已有就绪记录的标签页跳过 PING 探活', async () => {
