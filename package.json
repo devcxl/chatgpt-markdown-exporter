@@ -32,7 +32,7 @@
     "@webext-core/fake-browser": "2.0.1",
     "@wxt-dev/i18n": "^0.2.9",
     "eslint": "^10.14.0",
-    "jsdom": "^30.0.1",
+    "jsdom": "^31.3.0",
     "publish-browser-extension": "^6.2.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0",
